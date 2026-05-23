@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Кошик</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { font-family: sans-serif; background: #f8f9fa; padding: 2rem; }
+        .cart-box { max-width: 600px; margin: auto; background: white; padding: 2rem; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .item { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #eee; }
+        .checkout-box { display: none; margin-top: 2rem; }
+        .btn { background: #ffc107; border: none; padding: 12px; width: 100%; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        .warning { color: red; display: none; margin: 10px 0; font-size: 0.8rem; }
+    </style>
+</head>
+<body>
+    <div class="cart-box">
+        <a href="/">← Меню</a>
+        <h2>🛒 Кошик</h2>
+        <div th:if="${cart.empty}" style="text-align: center;">
+            <p>Кошик порожній. Оберіть страви!</p>
+        </div>
+        <div th:unless="${cart.empty}">
+            <div class="item" th:each="i : ${cart}">
+                <span th:text="${i.name}"></span>
+                <b th:text="${i.price} + ' грн'"></b>
+            </div>
+            <h3 style="text-align: right;">Разом: <span th:text="${total}"></span> грн</h3>
+            <button class="btn" onclick="document.getElementById('checkoutForm').style.display='block'">Оформити замовлення</button>
+        </div>
+        <form action="/checkout" method="post" class="checkout-box" id="checkoutForm">
+            <h4>Оплата:</h4>
+            <label><input type="radio" name="paymentMethod" value="card" onclick="document.getElementById('w').style.display='block'"> Картка</label>
+            <label><input type="radio" name="paymentMethod" value="cash" onclick="document.getElementById('w').style.display='none'" checked> Готівка</label>
+            <p id="w" class="warning">⚠️ Оплата карткою недоступна. Оберіть готівку!</p>
+            <h4>Адреса:</h4>
+            <input type="text" name="address" required placeholder="Вулиця, буд..." style="width:100%; padding:8px; margin-bottom:10px;">
+            <button type="submit" class="btn" style="background:#28a745; color:white;">Підтвердити замовлення</button>
+        </form>
+    </div>
+</body>
+</html>

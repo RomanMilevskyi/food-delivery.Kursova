@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Roman Delivery</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --main: #ffc107; --dark: #212529; }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: #f8f9fa; }
+        .navbar { background: var(--dark); color: white; padding: 1rem 5%; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 1000; }
+        .logo { font-size: 1.6rem; font-weight: bold; color: var(--main); text-decoration: none; }
+        .nav-tools a { color: white; margin-left: 1.5rem; text-decoration: none; font-size: 1.4rem; cursor: pointer; }
+        .categories-bar { background: white; padding: 1rem; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.1); overflow-x: auto; white-space: nowrap; }
+        .category-btn { display: inline-block; padding: 0.6rem 1.4rem; margin: 5px; background: #eee; border-radius: 25px; text-decoration: none; color: #333; transition: 0.3s; }
+        .category-btn:hover { background: var(--main); }
+        .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 2rem; padding: 2rem 5%; }
+        .product-card { background: white; border-radius: 15px; padding: 1.5rem; text-align: center; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        .buy-btn { background: var(--main); border: none; width: 100%; padding: 0.8rem; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        .modal { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); }
+        .modal-content { background: white; margin: 5% auto; padding: 25px; width: 450px; border-radius: 15px; position: relative; max-height: 80vh; overflow-y: auto; }
+        .order-box { background: #fdf7e3; padding: 15px; border-radius: 10px; margin-top: 10px; border-left: 5px solid var(--main); }
+        .status-badge { font-weight: bold; padding: 3px 8px; border-radius: 5px; background: #fff; border: 1px solid #ddd; }
+        .btn-action { padding: 5px 15px; border-radius: 5px; border: none; cursor: pointer; font-weight: bold; margin-top: 10px; margin-right: 5px; }
+        .tab-btn { background: #eee; border: none; padding: 10px; cursor: pointer; border-radius: 5px; margin-right: 5px; }
+        .active-tab { background: var(--main); font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <header class="navbar">
+        <a href="/" class="logo"><i class="fas fa-utensils"></i> ROMAN DELIVERY</a>
+        <div class="nav-tools">
+            <a href="/cart"><i class="fas fa-shopping-basket"></i></a>
+            <a th:if="${username != null}" onclick="openProfile()"><i class="fas fa-user-circle"></i> <span th:text="${username}"></span></a>
+            <a th:if="${username == null}" href="/login">Увійти</a>
+        </div>
+    </header>
+
+    <div class="categories-bar">
+        <a href="/" class="category-btn">📂 Усі</a>
+        <a href="/?categoryId=1" class="category-btn">🍔 Бургери</a>
+        <a href="/?categoryId=7" class="category-btn">🍕 Піца</a>
+        <a href="/?categoryId=2" class="category-btn">🥤 Напої</a>
+        <a href="/?categoryId=3" class="category-btn">🍰 Десерти</a>
+        <a href="/?categoryId=4" class="category-btn">🥗 Салати</a>
+        <a href="/?categoryId=5" class="category-btn">🥩 Стейки</a>
+        <a href="/?categoryId=6" class="category-btn">🍜 Супи</a>
+    </div>
+
+    <main class="products-grid">
+        <div class="product-card" th:each="p : ${products}">
+            <h3 th:text="${p.name}"></h3>
+            <p th:text="${p.description}"></p>
+            <b th:text="${p.price} + ' грн'"></b><br>
+            <button class="buy-btn" th:onclick="addToCart([[${p.name}]], [[${p.price}]])">В кошик</button>
+        </div>
+    </main>
+
+    <div id="profileModal" class="modal">
+        <div class="modal-content">
+            <span onclick="closeProfile()" style="float:right; cursor:pointer; font-size: 24px;">&times;</span>
+            <h2>Мій Профіль</h2>
+            <p>Логін: <b th:text="${username}"></b></p>
+            <hr>
+            
+            <div style="margin-bottom: 15px;">
+                <button class="tab-btn active-tab" onclick="showTab('active')">Поточні замовлення</button>
+                <button class="tab-btn" onclick="showTab('old')">Історія</button>
+            </div>
+
+            <!-- АКТИВНІ ЗАМОВЛЕННЯ -->
+            <div id="activeOrdersTab">
+                <div th:if="${activeOrders == null or activeOrders.empty}">Немає активних замовлень.</div>
+                <div th:each="o : ${activeOrders}" class="order-box" th:id="'order-' + ${o.id}">
+                    <b>Замовлення №<span th:text="${o.id}"></span></b>
+                    <div style="margin: 5px 0;">Статус: <span class="status-badge" th:id="'status-' + ${o.id}" th:text="${o.status}"></span></div>
+                    <div style="font-size: 0.9rem;">Сума: <span th:text="${o.totalPrice}"></span> грн</div>
+                    
+                    <!-- Кнопки керування (з'являються коли статус "Доставлено") -->
+                    <div th:id="'actions-' + ${o.id}" th:style="${o.status == 'Доставлено' ? 'display:block' : 'display:none'}">
+                        <button class="btn-action" style="background: #28a745; color: white;" th:onclick="finishOrder([[${o.id}]], 'Виконано')">Отримати</button>
+                        <button class="btn-action" style="background: #dc3545; color: white;" th:onclick="finishOrder([[${o.id}]], 'Відхилено')">Відхилити</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ІСТОРІЯ -->
+            <div id="oldOrdersTab" style="display:none;">
+                <div th:if="${oldOrders == null or oldOrders.empty}">Історія порожня.</div>
+                <div th:each="o : ${oldOrders}" class="order-box" style="border-left-color: #6c757d; background: #eee;">
+                    <b>Замовлення №<span th:text="${o.id}"></span></b>
+                    <div>Статус: <b th:text="${o.status}"></b></div>
+                    <div>Сума: <span th:text="${o.totalPrice}"></span> грн</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openProfile() { document.getElementById('profileModal').style.display = 'block'; }
+        function closeProfile() { document.getElementById('profileModal').style.display = 'none'; }
+        
+        function showTab(type) {
+            document.getElementById('activeOrdersTab').style.display = (type === 'active' ? 'block' : 'none');
+            document.getElementById('oldOrdersTab').style.display = (type === 'old' ? 'block' : 'none');
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active-tab'));
+            event.target.classList.add('active-tab');
+        }
+
+        function addToCart(name, price) {
+            fetch(`/add-to-cart?name=${encodeURIComponent(name)}&price=${price}`, { method: 'POST' })
+                .then(() => alert(name + " додано!"));
+        }
+
+        function finishOrder(id, finalStatus) {
+            fetch(`/update-order-status?orderId=${id}&status=${finalStatus}`, { method: 'POST' })
+                .then(() => location.reload());
+        }
+
+        // Логіка зміни статусів
+        function startOrderSimulation() {
+            const orders = document.querySelectorAll('[id^="order-"]');
+            orders.forEach(orderBox => {
+                const id = orderBox.id.replace('order-', '');
+                const statusEl = document.getElementById('status-' + id);
+                const actionsEl = document.getElementById('actions-' + id);
+
+                if (statusEl.innerText === "Готується") {
+                    setTimeout(() => updateStatus(id, "Кур'єр в дорозі", statusEl, actionsEl), 10000);
+                } else if (statusEl.innerText === "Кур'єр в дорозі") {
+                    setTimeout(() => updateStatus(id, "Доставлено", statusEl, actionsEl), 10000);
+                }
+            });
+        }
+
+        function updateStatus(id, newStatus, el, actions) {
+            fetch(`/update-order-status?orderId=${id}&status=${newStatus}`, { method: 'POST' })
+                .then(() => {
+                    el.innerText = newStatus;
+                    if (newStatus === "Доставлено") actions.style.display = "block";
+                    if (newStatus === "Кур'єр в дорозі") setTimeout(() => updateStatus(id, "Доставлено", el, actions), 10000);
+                });
+        }
+
+        window.onload = () => {
+            startOrderSimulation();
+            if (new URLSearchParams(window.location.search).has('ordered')) alert("Замовлення прийняте!");
+        };
+    </script>
+</body>
+</html>

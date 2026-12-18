@@ -15,6 +15,9 @@ public class Product {
     private Double price;
     private String description;
 
+    @Column(name = "dish_type")
+    private String dishType;
+
     @ManyToOne
     @JoinColumn(name = "category_id")
     private Category category;

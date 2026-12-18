@@ -2,41 +2,524 @@
 <html lang="uk" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Кошик</title>
+    <title>Кошик — Roman Delivery</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <style>
-        body { font-family: sans-serif; background: #f8f9fa; padding: 2rem; }
-        .cart-box { max-width: 600px; margin: auto; background: white; padding: 2rem; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
-        .item { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #eee; }
-        .checkout-box { display: none; margin-top: 2rem; }
-        .btn { background: #ffc107; border: none; padding: 12px; width: 100%; border-radius: 8px; font-weight: bold; cursor: pointer; }
-        .warning { color: red; display: none; margin: 10px 0; font-size: 0.8rem; }
+        :root { --main: #ffc107; --dark: #212529; }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: #f8f9fa; color: #212529; }
+        .navbar { background: var(--dark); color: white; padding: 1rem 5%; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 1000; }
+        .logo { font-size: 1.6rem; font-weight: bold; color: var(--main); text-decoration: none; }
+        .nav-tools { display: flex; align-items: center; gap: 1.2rem; }
+        .nav-tools a { color: white; text-decoration: none; font-size: 1.05rem; font-weight: 600; cursor: pointer; }
+        .nav-tools a:hover { color: var(--main); }
+
+        .cart-wrapper { padding: 2rem 5%; }
+        .cart-box {
+            max-width: 680px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 2rem;
+            border-radius: 18px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.07);
+        }
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--dark);
+            text-decoration: none;
+            font-weight: 600;
+            background: #f1f3f5;
+            padding: 7px 14px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            transition: 0.2s;
+        }
+        .back-link:hover { background: var(--main); }
+
+        .cart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 16px 0 18px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #eef0f3;
+        }
+        .cart-header h2 { margin: 0; font-size: 1.45rem; }
+
+        .item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 0;
+            border-bottom: 1px solid #eef0f3;
+            flex-wrap: wrap;
+        }
+        .item-info { flex: 1 1 220px; }
+        .item-title { font-weight: 600; font-size: 1rem; }
+        .reward-tag {
+            display: inline-block;
+            background: var(--dark);
+            color: var(--main);
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 12px;
+            margin-left: 6px;
+        }
+
+        .item-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .qty-box {
+            display: inline-flex;
+            align-items: center;
+            background: #f1f3f5;
+            border-radius: 10px;
+            padding: 3px;
+        }
+        .qty-btn {
+            width: 30px;
+            height: 30px;
+            border: none;
+            background: #ffffff;
+            color: var(--dark);
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            transition: 0.15s;
+        }
+        .qty-btn:hover { background: var(--main); }
+        .qty-val {
+            min-width: 28px;
+            text-align: center;
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+        .item-price {
+            min-width: 85px;
+            text-align: right;
+            font-weight: 700;
+            font-size: 1rem;
+        }
+        .remove-btn {
+            width: 32px;
+            height: 32px;
+            border: none;
+            background: #fff5f5;
+            color: #dc3545;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .remove-btn:hover { background: #dc3545; color: #ffffff; }
+
+        .cart-summary {
+            margin-top: 18px;
+            padding: 14px 16px;
+            background: #fffdf5;
+            border: 1px solid #f3e5ab;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .cart-summary-total { font-size: 1.2rem; font-weight: 700; }
+
+        .checkout-box {
+            display: none;
+            margin-top: 1.8rem;
+            padding-top: 1.2rem;
+            border-top: 1px solid #eef0f3;
+        }
+        .btn {
+            background: var(--main);
+            color: var(--dark);
+            border: none;
+            padding: 13px;
+            width: 100%;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 14px;
+            transition: 0.2s;
+        }
+        .btn:hover { filter: brightness(0.96); }
+        .warning { color: #dc3545; display: none; margin: 10px 0; font-size: 0.88rem; font-weight: 600; }
+
+        .auth-alert {
+            display: none;
+            background: #fff3cd;
+            color: #664d03;
+            border: 1px solid #ffecb5;
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin: 14px 0;
+            font-size: 0.95rem;
+            line-height: 1.45;
+        }
+        .reward-condition-banner {
+            display: none;
+            background: #fffdf5;
+            border: 1px solid #f0e4b8;
+            border-left: 5px solid var(--main);
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin: 14px 0;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            color: #495057;
+        }
+        .auth-alert-links { margin-top: 10px; display: flex; gap: 12px; flex-wrap: wrap; }
+        .auth-alert-links a {
+            display: inline-block;
+            padding: 7px 14px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 0.88rem;
+        }
+        .btn-login { background: var(--dark); color: var(--main); }
+        .btn-register { background: var(--main); color: var(--dark); }
+
+        .address-row { display: flex; gap: 8px; margin-bottom: 10px; }
+        .address-row input {
+            flex: 1;
+            padding: 10px 12px;
+            border: 1px solid #ced4da;
+            border-radius: 9px;
+            box-sizing: border-box;
+            font-size: 0.95rem;
+        }
+        .map-btn {
+            padding: 10px 14px;
+            background: var(--dark);
+            color: var(--main);
+            font-weight: 600;
+            border: none;
+            border-radius: 9px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        #map { height: 280px; width: 100%; border-radius: 12px; margin-bottom: 12px; border: 1px solid #dee2e6; z-index: 1; }
     </style>
 </head>
-<body>
-    <div class="cart-box">
-        <a href="/">← Меню</a>
-        <h2>🛒 Кошик</h2>
-        <div th:if="${cart.empty}" style="text-align: center;">
-            <p>Кошик порожній. Оберіть страви!</p>
+<body th:data-logged-in="${username != null}"
+      th:data-has-reward="${hasRewardItems}"
+      th:data-regular-subtotal="${regularSubtotal}"
+      th:data-min-regular="${minRegularForReward}"
+      th:data-loyalty-points="${loyaltyPoints}"
+      th:data-total-reward-points="${totalRewardPoints}">
+
+    <header class="navbar">
+        <a href="/" class="logo"><i class="fas fa-utensils"></i> ROMAN DELIVERY</a>
+        <div class="nav-tools">
+            <a href="/"><i class="fas fa-book-open"></i> Меню</a>
+            <span th:if="${username != null}" style="color: #ffc107; font-weight: 600;">
+                <i class="fas fa-user-circle"></i> <span th:text="${username}"></span>
+            </span>
+            <a th:if="${username != null}" href="/logout"><i class="fas fa-sign-out-alt"></i> Вийти</a>
+            <a th:if="${username == null}" href="/login">Увійти</a>
         </div>
-        <div th:unless="${cart.empty}">
-            <div class="item" th:each="i : ${cart}">
-                <span th:text="${i.name}"></span>
-                <b th:text="${i.price} + ' грн'"></b>
+    </header>
+
+    <div class="cart-wrapper">
+        <div class="cart-box">
+            <a href="/" class="back-link"><i class="fas fa-arrow-left"></i> До меню</a>
+
+            <div class="cart-header">
+                <h2><i class="fas fa-shopping-basket" style="color: #ffc107;"></i> Ваш кошик</h2>
+                <span th:if="${username != null}" style="font-size: 0.88rem; color: #6c757d;">
+                    Баланс: <strong style="color: #212529;" th:text="${loyaltyPoints} + ' балів'"></strong>
+                </span>
             </div>
-            <h3 style="text-align: right;">Разом: <span th:text="${total}"></span> грн</h3>
-            <button class="btn" onclick="document.getElementById('checkoutForm').style.display='block'">Оформити замовлення</button>
+
+            <div id="authNotice" class="auth-alert" th:style="${authRequired} ? 'display:block' : 'display:none'">
+                <strong>Потрібна авторизація:</strong> щоб оформити замовлення (у тому числі зі стравами за бали), необхідно зайти в акаунт або зареєструватися.
+                <div class="auth-alert-links">
+                    <a href="/login" class="btn-login">Увійти в акаунт</a>
+                    <a href="/register" class="btn-register">Зареєструватися</a>
+                </div>
+            </div>
+
+            <div id="rewardConditionNotice" class="reward-condition-banner" th:style="${rewardConditionFailed} ? 'display:block' : 'display:none'">
+                <strong>Умова для страв за бали:</strong>
+                <span th:if="${rewardError == 'insufficient_points'}">
+                    на вашому балансі недостатньо балів для обраних бонусних страв.
+                </span>
+                <span th:unless="${rewardError == 'insufficient_points'}">
+                    додайте до кошика звичайні страви на суму <strong>від <span th:text="${#numbers.formatDecimal(minRegularForReward, 1, 0)}">200</span> грн</strong>.
+                </span>
+                <span th:if="${username != null}" style="margin-left: 6px;">Ваш баланс: <strong th:text="${loyaltyPoints} + ' балів'"></strong>.</span>
+            </div>
+
+            <div th:if="${cart.empty}" style="text-align: center; padding: 2rem 0; color: #6c757d;">
+                <i class="fas fa-shopping-basket" style="font-size: 2.4rem; color: #dee2e6; margin-bottom: 10px;"></i>
+                <p style="margin: 0 0 14px;">Кошик порожній. Оберіть улюблені страви в меню!</p>
+                <a href="/" class="back-link" style="background: #ffc107;">Перейти до страв</a>
+            </div>
+
+            <div th:unless="${cart.empty}">
+                <div class="item" th:each="i, iterStat : ${cart}">
+                    <div class="item-info">
+                        <span class="item-title" th:text="${i.name}"></span>
+                        <span class="reward-tag" th:if="${i.reward}"
+                              th:text="'За бали: ' + (${i.pointsCost} * (${i.quantity != null ? i.quantity : 1})) + ' балів'"></span>
+                    </div>
+
+                    <div class="item-controls">
+                        <div class="qty-box">
+                            <button type="button" class="qty-btn" th:onclick="'changeQty(' + ${iterStat.index} + ', -1)'">−</button>
+                            <span class="qty-val" th:text="${i.quantity != null ? i.quantity : 1}">1</span>
+                            <button type="button" class="qty-btn" th:onclick="'changeQty(' + ${iterStat.index} + ', 1)'">+</button>
+                        </div>
+
+                        <div class="item-price"
+                             th:text="${i.reward} ? '0.0 грн' : (${#numbers.formatDecimal(i.price * (i.quantity != null ? i.quantity : 1), 1, 1)} + ' грн')"></div>
+
+                        <button type="button" class="remove-btn" title="Прибрати страву"
+                                th:onclick="'removeItem(' + ${iterStat.index} + ')'">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="cart-summary">
+                    <div style="font-size: 0.9rem; color: #495057;">
+                        <div th:if="${totalRewardPoints > 0}">До списання балів: <strong th:text="${totalRewardPoints} + ' балів'"></strong></div>
+                        <div>Звичайні страви: <strong th:text="${#numbers.formatDecimal(regularSubtotal, 1, 1)} + ' грн'"></strong></div>
+                    </div>
+                    <div class="cart-summary-total">
+                        Разом: <span th:text="${#numbers.formatDecimal(total, 1, 1)}"></span> грн
+                    </div>
+                </div>
+
+                <button class="btn" onclick="openCheckout()">Оформити замовлення</button>
+            </div>
+
+            <form action="/checkout" method="post" class="checkout-box" id="checkoutForm" onsubmit="return handleCheckoutSubmit(event)">
+                <h4>Спосіб оплати:</h4>
+                <label style="margin-right: 16px;"><input type="radio" name="paymentMethod" value="card" onclick="document.getElementById('w').style.display='block'"> Картка</label>
+                <label><input type="radio" name="paymentMethod" value="cash" onclick="document.getElementById('w').style.display='none'" checked> Готівка</label>
+                <p id="w" class="warning">⚠️ Оплата карткою тимчасово недоступна. Оберіть готівку!</p>
+
+                <h4>Адреса доставки:</h4>
+                <div class="address-row">
+                    <input type="text" id="addressInput" name="address" required placeholder="Вулиця, буд... або оберіть точку на карті">
+                    <button type="button" class="map-btn" onclick="geocodeManualAddress()">На карті</button>
+                </div>
+
+                <input type="hidden" id="latInput" name="latitude">
+                <input type="hidden" id="lngInput" name="longitude">
+
+                <div id="map"></div>
+
+                <button type="submit" class="btn" style="background:#28a745; color:white;">Підтвердити замовлення</button>
+            </form>
         </div>
-        <form action="/checkout" method="post" class="checkout-box" id="checkoutForm">
-            <h4>Оплата:</h4>
-            <label><input type="radio" name="paymentMethod" value="card" onclick="document.getElementById('w').style.display='block'"> Картка</label>
-            <label><input type="radio" name="paymentMethod" value="cash" onclick="document.getElementById('w').style.display='none'" checked> Готівка</label>
-            <p id="w" class="warning">⚠️ Оплата карткою недоступна. Оберіть готівку!</p>
-            <h4>Адреса:</h4>
-            <input type="text" name="address" required placeholder="Вулиця, буд..." style="width:100%; padding:8px; margin-bottom:10px;">
-            <button type="submit" class="btn" style="background:#28a745; color:white;">Підтвердити замовлення</button>
-        </form>
     </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const DEFAULT_COORDS = [50.4501, 30.5234];
+        let map, marker, mapInitialized = false;
+
+        function changeQty(index, delta) {
+            const params = new URLSearchParams();
+            params.append('index', index);
+            params.append('delta', delta);
+
+            fetch('/cart/update', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: params.toString()
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (!data.ok && data.message) {
+                    alert(data.message);
+                    return;
+                }
+                location.reload();
+            });
+        }
+
+        function removeItem(index) {
+            const params = new URLSearchParams();
+            params.append('index', index);
+
+            fetch('/cart/remove', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: params.toString()
+            })
+            .then(() => location.reload());
+        }
+
+        function isUserLoggedIn() {
+            return document.body.getAttribute('data-logged-in') === 'true';
+        }
+
+        function hasRewardItemsInCart() {
+            return document.body.getAttribute('data-has-reward') === 'true';
+        }
+
+        function getRegularSubtotal() {
+            return parseFloat(document.body.getAttribute('data-regular-subtotal') || '0');
+        }
+
+        function getMinRegularForReward() {
+            return parseFloat(document.body.getAttribute('data-min-regular') || '200');
+        }
+
+        function getLoyaltyPoints() {
+            return parseInt(document.body.getAttribute('data-loyalty-points') || '0', 10);
+        }
+
+        function getTotalRewardPoints() {
+            return parseInt(document.body.getAttribute('data-total-reward-points') || '0', 10);
+        }
+
+        function showAuthRequiredNotice() {
+            const notice = document.getElementById('authNotice');
+            if (notice) {
+                notice.style.display = 'block';
+                notice.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        function showRewardConditionNotice() {
+            const notice = document.getElementById('rewardConditionNotice');
+            if (notice) {
+                notice.style.display = 'block';
+                notice.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        function checkRewardCondition() {
+            if (!hasRewardItemsInCart()) return true;
+
+            if (getRegularSubtotal() < getMinRegularForReward()) {
+                showRewardConditionNotice();
+                return false;
+            }
+            if (getLoyaltyPoints() < getTotalRewardPoints()) {
+                alert('Недостатньо балів на балансі для оформлення страв за бали.');
+                return false;
+            }
+            return true;
+        }
+
+        function openCheckout() {
+            if (!isUserLoggedIn()) {
+                showAuthRequiredNotice();
+                return;
+            }
+
+            if (!checkRewardCondition()) {
+                return;
+            }
+
+            document.getElementById('checkoutForm').style.display = 'block';
+            if (!mapInitialized) {
+                initMap();
+            } else {
+                setTimeout(() => {
+                    map.invalidateSize();
+                    if (marker) {
+                        map.setView(marker.getLatLng(), map.getZoom());
+                    }
+                }, 50);
+            }
+        }
+
+        function handleCheckoutSubmit(event) {
+            if (!isUserLoggedIn()) {
+                event.preventDefault();
+                showAuthRequiredNotice();
+                return false;
+            }
+
+            if (!checkRewardCondition()) {
+                event.preventDefault();
+                return false;
+            }
+
+            return true;
+        }
+
+        function initMap() {
+            map = L.map('map').setView(DEFAULT_COORDS, 13);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap'
+            }).addTo(map);
+
+            marker = L.marker(DEFAULT_COORDS, { draggable: true }).addTo(map);
+            mapInitialized = true;
+
+            map.on('click', (e) => {
+                marker.setLatLng(e.latlng);
+                setCoordinatesAndAddress(e.latlng.lat, e.latlng.lng, true);
+            });
+
+            marker.on('dragend', () => {
+                const pos = marker.getLatLng();
+                setCoordinatesAndAddress(pos.lat, pos.lng, true);
+            });
+
+            setTimeout(() => map.invalidateSize(), 50);
+        }
+
+        function setCoordinatesAndAddress(lat, lng, updateText) {
+            document.getElementById('latInput').value = Number(lat).toFixed(6);
+            document.getElementById('lngInput').value = Number(lng).toFixed(6);
+
+            if (updateText) {
+                const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&accept-language=uk`;
+                fetch(url, { headers: { 'Accept': 'application/json' } })
+                    .then(res => res.ok ? res.json() : null)
+                    .then(data => {
+                        if (data && data.display_name) {
+                            document.getElementById('addressInput').value = data.display_name;
+                        }
+                    })
+                    .catch(() => {});
+            }
+        }
+
+        function geocodeManualAddress() {
+            const query = document.getElementById('addressInput').value.trim();
+            if (!query) return;
+
+            const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}&accept-language=uk`;
+            fetch(url, {
+                headers: { 'Accept': 'application/json' }
+            })
+                .then(res => res.ok ? res.json() : [])
+                .then(results => {
+                    if (Array.isArray(results) && results.length > 0) {
+                        const lat = parseFloat(results[0].lat);
+                        const lng = parseFloat(results[0].lon);
+                        if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
+                            map.setView([lat, lng], 16);
+                            marker.setLatLng([lat, lng]);
+                            setCoordinatesAndAddress(lat, lng, false);
+                        }
+                    }
+                })
+                .catch(() => {});
+        }
+    </script>
 </body>
 </html>

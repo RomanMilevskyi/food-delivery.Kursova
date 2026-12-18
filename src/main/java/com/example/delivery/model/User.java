@@ -17,5 +17,18 @@ public class User {
     @Column(nullable = false)
     private String password;
 
+    @Column(name = "loyalty_points", nullable = false)
     private int loyaltyPoints;
+
+    @Column(name = "role", length = 20, nullable = false)
+    private String role = "USER";
+
+    @Column(name = "full_name")
+    private String fullName;
+
+    @Column(name = "phone")
+    private String phone;
+
+    @Column(name = "email")
+    private String email;
 }

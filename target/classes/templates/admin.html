@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Адмін-панель — Керування зверненнями та компенсаціями</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 24px;
+            color: #1f2937;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #ffffff;
+            padding: 16px 22px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            margin-bottom: 20px;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .topbar-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .btn {
+            display: inline-block;
+            padding: 8px 14px;
+            border-radius: 6px;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .btn-primary {
+            background: #2563eb;
+            color: #ffffff;
+        }
+        .btn-secondary {
+            background: #e5e7eb;
+            color: #111827;
+        }
+        .btn-success {
+            background: #16a34a;
+            color: #ffffff;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: #ffffff;
+            padding: 16px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            margin-top: 6px;
+        }
+        .filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+        .filter-link {
+            padding: 8px 14px;
+            border-radius: 999px;
+            text-decoration: none;
+            background: #ffffff;
+            color: #374151;
+            border: 1px solid #d1d5db;
+            font-size: 14px;
+        }
+        .filter-link.active {
+            background: #111827;
+            color: #ffffff;
+            border-color: #111827;
+        }
+        .order-card {
+            background: #ffffff;
+            border-radius: 10px;
+            padding: 18px 22px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            border-left: 5px solid #9ca3af;
+        }
+        .order-card.rejected {
+            border-left-color: #dc2626;
+        }
+        .order-card.reviewed {
+            border-left-color: #16a34a;
+        }
+        .order-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .badge {
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .badge-rejected {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        .badge-done {
+            background: #dcfce7;
+            color: #166534;
+        }
+        .badge-pending {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .box {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 10px 14px;
+            margin: 10px 0;
+            font-size: 14px;
+        }
+        .resolve-form {
+            display: grid;
+            grid-template-columns: 1fr 160px auto;
+            gap: 10px;
+            margin-top: 12px;
+            align-items: center;
+        }
+        .resolve-form input[type="text"],
+        .resolve-form input[type="number"] {
+            padding: 9px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .refund-row {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+        .alert-success {
+            background: #dcfce7;
+            color: #166534;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-weight: 600;
+        }
+        @media (max-width: 720px) {
+            .resolve-form {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="topbar">
+        <div>
+            <strong>Адмін-кабінет</strong> — увійшли як <span th:text="${username}">admin</span>
+        </div>
+        <div class="topbar-actions">
+            <a class="btn btn-secondary" href="/">На вітрину</a>
+            <a class="btn btn-primary" href="/logout">Вийти</a>
+        </div>
+    </div>
+
+    <div class="alert-success" th:if="${param.updated}">
+        Рішення по замовленню збережено, баланс балів оновлено.
+    </div>
+
+    <div class="stats">
+        <div class="stat-card">
+            <div>Усього замовлень</div>
+            <div class="stat-value" th:text="${totalOrdersCount}">0</div>
+        </div>
+        <div class="stat-card">
+            <div>Відхилено замовлень</div>
+            <div class="stat-value" th:text="${rejectedCount}">0</div>
+        </div>
+        <div class="stat-card">
+            <div>Неперевірених відхилень</div>
+            <div class="stat-value" th:text="${unreviewedRejectedCount}">0</div>
+        </div>
+        <div class="stat-card">
+            <div>Замовлень з коментарями</div>
+            <div class="stat-value" th:text="${commentedCount}">0</div>
+        </div>
+    </div>
+
+    <div class="filters">
+        <a class="filter-link" th:classappend="${filter == 'rejected'} ? 'active'" href="/admin?filter=rejected">Відхилені</a>
+        <a class="filter-link" th:classappend="${filter == 'unreviewed'} ? 'active'" href="/admin?filter=unreviewed">Неперевірені відхилення</a>
+        <a class="filter-link" th:classappend="${filter == 'comments'} ? 'active'" href="/admin?filter=comments">З коментарями</a>
+        <a class="filter-link" th:classappend="${filter == 'all'} ? 'active'" href="/admin?filter=all">Усі замовлення</a>
+    </div>
+
+    <div th:if="${#lists.isEmpty(orders)}" class="box">
+        За обраним фільтром замовлень немає.
+    </div>
+
+    <div th:each="order : ${orders}"
+         class="order-card"
+         th:classappend="${order.status == 'Відхилено'} ? 'rejected' : (${order.adminReviewed} ? 'reviewed' : '')">
+        <div class="order-header">
+            <div>
+                <strong>Замовлення #<span th:text="${order.id}">1</span></strong>
+                · Клієнт: <strong th:text="${order.username}">user</strong>
+                · Сума: <strong th:text="${order.totalPrice}">0.0</strong> грн
+            </div>
+            <div>
+                <span class="badge"
+                      th:classappend="${order.status == 'Відхилено'} ? 'badge-rejected' : 'badge-done'"
+                      th:text="${order.status}">Статус</span>
+                <span class="badge"
+                      th:classappend="${order.adminReviewed} ? 'badge-done' : 'badge-pending'"
+                      th:text="${order.adminReviewed} ? 'Розглянуто' : 'Очікує перевірки'">Статус перевірки</span>
+            </div>
+        </div>
+
+        <div>
+            Адреса: <span th:text="${order.address}">—</span>
+            · Оплата: <span th:text="${order.paymentMethod}">—</span>
+        </div>
+
+        <div class="box" th:if="${!#lists.isEmpty(order.items)}">
+            <strong>Склад замовлення:</strong>
+            <ul>
+                <li th:each="item : ${order.items}">
+                    <span th:text="${item.productName}">Страва</span>
+                    × <span th:text="${item.quantity}">1</span>
+                    (<span th:text="${item.unitPrice}">0.0</span> грн)
+                </li>
+            </ul>
+        </div>
+
+        <div class="box">
+            <div><strong>Коментар користувача:</strong> <span th:text="${order.userComment != null && !#strings.isEmpty(order.userComment)} ? ${order.userComment} : 'Не вказано'">—</span></div>
+            <div><strong>Списано балів у замовленні:</strong> <span th:text="${order.spentPoints}">0</span></div>
+            <div><strong>Уже компенсовано балів:</strong> <span th:text="${order.compensatedPoints}">0</span></div>
+            <div><strong>Поточна відповідь адміна:</strong> <span th:text="${order.adminComment != null && !#strings.isEmpty(order.adminComment)} ? ${order.adminComment} : 'Ще не додано'">—</span></div>
+        </div>
+
+        <form class="resolve-form" th:action="@{/admin/orders/{id}/resolve(id=${order.id})}" method="post">
+            <input type="hidden" name="filter" th:value="${filter}">
+            <input type="text"
+                   name="adminComment"
+                   placeholder="Коментар / вердикт адміністратора для клієнта..."
+                   th:value="${order.adminComment}">
+            <input type="number"
+                   name="compensationPoints"
+                   min="0"
+                   step="10"
+                   value="0"
+                   placeholder="Бали компенсації">
+            <button type="submit" class="btn btn-success">Зберегти рішення</button>
+
+            <label class="refund-row" th:if="${order.spentPoints > 0}">
+                <input type="checkbox" name="refundSpentPoints" value="true">
+                Повернути списані за бонусні страви бали (<span th:text="${order.spentPoints}">0</span> балів)
+            </label>
+        </form>
+    </div>
+</div>
+</body>
+</html>

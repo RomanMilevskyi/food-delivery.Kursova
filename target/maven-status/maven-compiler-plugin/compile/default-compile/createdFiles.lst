@@ -1,10 +1,16 @@
 com\example\delivery\model\User.class
+com\example\delivery\model\UserAnalyticsSnapshot.class
 com\example\delivery\repository\OrderRepository.class
 com\example\delivery\repository\ProductRepository.class
 com\example\delivery\DeliveryApplication.class
+com\example\delivery\model\RewardDish.class
 com\example\delivery\controller\MainController.class
 com\example\delivery\model\Category.class
+com\example\delivery\repository\RewardDishRepository.class
+com\example\delivery\service\OrderAnalyticsService.class
+com\example\delivery\model\OrderItem.class
 com\example\delivery\repository\UserRepository.class
 com\example\delivery\service\UserService.class
+com\example\delivery\repository\UserAnalyticsSnapshotRepository.class
 com\example\delivery\model\Order.class
 com\example\delivery\model\Product.class
